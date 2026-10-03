@@ -1,0 +1,53 @@
+name: m201-replicaset
+
+# Bloc commun aux trois membres
+x-mongo-common: &mongo-common
+  build: .
+  image: m201-mongo:7
+  restart: "no"            # IMPORTANT : un conteneur arrêté pour le test ne doit PAS redémarrer tout seul
+  networks: [mongo-net]
+  healthcheck:
+    test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+    interval: 5s
+    timeout: 5s
+    retries: 12
+
+services:
+  mongo1:
+    <<: *mongo-common
+    container_name: mongo1
+    hostname: mongo1
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports: ["27017:27017"]          # hôte:conteneur
+    volumes:
+      - mongo1-data:/data/db
+      - ./scripts:/scripts:ro
+
+  mongo2:
+    <<: *mongo-common
+    container_name: mongo2
+    hostname: mongo2
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports: ["27018:27017"]
+    volumes:
+      - mongo2-data:/data/db
+      - ./scripts:/scripts:ro
+
+  mongo3:
+    <<: *mongo-common
+    container_name: mongo3
+    hostname: mongo3
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports: ["27019:27017"]
+    volumes:
+      - mongo3-data:/data/db
+      - ./scripts:/scripts:ro
+
+networks:
+  mongo-net:
+    driver: bridge      # réseau privé : les conteneurs se joignent par leur nom (mongo1, mongo2, mongo3)
+
+volumes:
+  mongo1-data:
+  mongo2-data:
+  mongo3-data:
